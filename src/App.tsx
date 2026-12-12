@@ -6,6 +6,7 @@ import StatsSection from './components/StatsSection';
 import FiltersBar from './components/FiltersBar';
 import LeadCard from './components/LeadCard';
 import { AnimatePresence } from 'framer-motion';
+import { getScreening } from './lib/screening';
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null); // null means checking session
@@ -18,6 +19,7 @@ function App() {
   const [search, setSearch] = useState('');
   const [tripFilter, setTripFilter] = useState('All');
   const [genderFilter, setGenderFilter] = useState('All');
+  const [timelineFilter, setTimelineFilter] = useState('All');
 
   // Tracking new lead
   const [lastRefreshedAt, setLastRefreshedAt] = useState<Date>(new Date());
@@ -161,9 +163,14 @@ function App() {
 
       const matchesGender = genderFilter === 'All' || l.gender === genderFilter;
 
-      return matchesSearch && matchesTrip && matchesGender;
+      const timeline = getScreening(l).answers.confirm_timeline;
+      const matchesTimeline =
+        timelineFilter === 'All' ||
+        (timelineFilter === 'None' ? !timeline : timeline === timelineFilter);
+
+      return matchesSearch && matchesTrip && matchesGender && matchesTimeline;
     });
-  }, [leads, search, tripFilter, genderFilter]);
+  }, [leads, search, tripFilter, genderFilter, timelineFilter]);
 
   const tripCounts = useMemo(() => {
     const counts: Record<string, number> = { Vietnam: 0, Bali: 0, Sakleshpur: 0, BLR: 0, Europe: 0, 'Sri Lanka': 0, Thailand: 0 };
@@ -243,6 +250,7 @@ function App() {
             search={search} setSearch={setSearch}
             tripFilter={tripFilter} setTripFilter={setTripFilter}
             genderFilter={genderFilter} setGenderFilter={setGenderFilter}
+            timelineFilter={timelineFilter} setTimelineFilter={setTimelineFilter}
             onRefresh={() => fetchLeads()}
             isRefreshing={refreshing}
           />

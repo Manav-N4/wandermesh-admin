@@ -1,3 +1,4 @@
+import { CONFIRM_TIMELINES } from '../lib/screening';
 
 
 interface FiltersBarProps {
@@ -7,12 +8,15 @@ interface FiltersBarProps {
   setTripFilter: (t: string) => void;
   genderFilter: string;
   setGenderFilter: (g: string) => void;
+  timelineFilter: string;
+  setTimelineFilter: (t: string) => void;
   onRefresh: () => void;
   isRefreshing: boolean;
 }
 
 const FiltersBar = ({ 
-  search, setSearch, tripFilter, setTripFilter, genderFilter, setGenderFilter, onRefresh, isRefreshing 
+  search, setSearch, tripFilter, setTripFilter, genderFilter, setGenderFilter,
+  timelineFilter, setTimelineFilter, onRefresh, isRefreshing
 }: FiltersBarProps) => {
   return (
     <div className="filters-bar">
@@ -44,6 +48,16 @@ const FiltersBar = ({
             <option value="All">All Genders</option>
             <option value="Male">Male</option>
             <option value="Female">Female</option>
+          </select>
+        </div>
+
+        <div className="filter-item">
+          <select value={timelineFilter} onChange={(e) => setTimelineFilter(e.target.value)} aria-label="Confirm timeline">
+            <option value="All">All Timelines</option>
+            {CONFIRM_TIMELINES.map((t) => (
+              <option key={t} value={t}>{t}</option>
+            ))}
+            <option value="None">Not answered</option>
           </select>
         </div>
 
@@ -131,6 +145,22 @@ const FiltersBar = ({
           .filters-bar {
             flex-direction: column;
             align-items: stretch;
+          }
+
+          .search-box {
+            min-width: 0;
+          }
+
+          .filters-group {
+            flex-wrap: wrap;
+          }
+
+          .filter-item {
+            flex: 1 1 140px;
+          }
+
+          .filter-item select {
+            width: 100%;
           }
         }
       `}</style>

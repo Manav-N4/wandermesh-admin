@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Lead, LeadStatus } from '../types/lead';
 import { formatDistanceToNow } from 'date-fns';
 import { motion, AnimatePresence } from 'framer-motion';
+import { getScreening, isHotLead } from '../lib/screening';
 
 interface LeadCardProps {
   lead: Lead;
@@ -18,9 +19,34 @@ const statusColors: Record<LeadStatus, string> = {
   Approved: '#10b981',
 };
 
+type ChipTone = 'good' | 'bad' | 'warn' | 'info' | 'muted';
+
+const answerTone = (v: string): ChipTone =>
+  v === 'Yes' ? 'good' : v === 'No' ? 'bad' : v === 'Need details' ? 'warn' : 'muted';
+
+const timelineTone: Record<string, ChipTone> = {
+  Immediately: 'good',
+  'Within 3 days': 'info',
+  'Within 7 days': 'warn',
+  'Still exploring': 'muted',
+};
+
 const LeadCard = ({ lead, onStatusChange, onReject, isNew }: LeadCardProps) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
+  const screening = getScreening(lead);
+  const { answers } = screening;
+  const whyText = screening.whyText;
+  const hot = isHotLead(screening);
+  const source = [lead.utm_source, lead.utm_campaign].filter(Boolean).join(' / ');
+
+  const screeningRows: { label: string; value: string | null; tone: (v: string) => ChipTone }[] = [
+    { label: screening.priceQuote ? `Price (${screening.priceQuote})` : 'Price OK', value: answers.price_ok, tone: answerTone },
+    { label: screening.datesQuote ? `Dates (${screening.datesQuote})` : 'Dates OK', value: answers.dates_ok, tone: answerTone },
+    { label: 'Travelled solo', value: answers.solo_before, tone: () => 'muted' },
+    { label: 'Confirm', value: answers.confirm_timeline, tone: (v) => timelineTone[v] ?? 'muted' },
+    { label: 'Excited by', value: answers.excites_most, tone: () => 'muted' },
+  ];
 
   const handleCopyPhone = () => {
     navigator.clipboard.writeText(lead.phone);
@@ -39,6 +65,7 @@ const LeadCard = ({ lead, onStatusChange, onReject, isNew }: LeadCardProps) => {
         <div className="header-main">
           <h3>
             {lead.name} {isNew && <span className="new-badge">NEW</span>}
+            {hot && <span className="hot-badge" title="Wants to confirm immediately">HOT</span>}
           </h3>
           <div className="trip-tag">
             {lead.trip}
@@ -84,7 +111,32 @@ const LeadCard = ({ lead, onStatusChange, onReject, isNew }: LeadCardProps) => {
           <div className="info-item">
             <span className="info-label">Title:</span> {lead.occupation}
           </div>
+          {source && (
+            <div className="info-item">
+              <span className="info-label">Source:</span> <span className="source-text">{source}</span>
+            </div>
+          )}
         </div>
+
+        {screening.hasScreening && (
+          <div className="screening-section">
+            <span className="section-label">Screening</span>
+            <dl className="screening-list">
+              {screeningRows.map((row) => (
+                <div className="screening-row" key={row.label}>
+                  <dt>{row.label}</dt>
+                  <dd>
+                    {row.value ? (
+                      <span className={`chip chip-${row.tone(row.value)}`}>{row.value}</span>
+                    ) : (
+                      <span className="chip chip-empty">—</span>
+                    )}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        )}
 
         <div className="why-section">
           <button className="expand-trigger" onClick={() => setIsExpanded(!isExpanded)}>
@@ -100,10 +152,10 @@ const LeadCard = ({ lead, onStatusChange, onReject, isNew }: LeadCardProps) => {
                 exit={{ height: 0, opacity: 0 }}
                 className="expanded-text"
               >
-                {lead.why_join}
+                {whyText}
               </motion.p>
             ) : (
-              <p className="collapsed-text">{lead.why_join.slice(0, 80)}{lead.why_join.length > 80 ? '...' : ''}</p>
+              <p className="collapsed-text">{whyText.slice(0, 80)}{whyText.length > 80 ? '...' : ''}</p>
             )}
           </AnimatePresence>
         </div>
@@ -282,7 +334,77 @@ const LeadCard = ({ lead, onStatusChange, onReject, isNew }: LeadCardProps) => {
           color: #475569;
           line-height: 1.4;
           margin-top: 4px;
+          overflow-wrap: anywhere;
         }
+
+        .expanded-text {
+          white-space: pre-line;
+        }
+
+        .hot-badge {
+          background: #f97316;
+          color: white;
+          font-size: 10px;
+          font-weight: 700;
+          padding: 2px 6px;
+          border-radius: 4px;
+          vertical-align: middle;
+          margin-left: 8px;
+        }
+
+        .source-text {
+          color: #475569;
+          overflow-wrap: anywhere;
+        }
+
+        .screening-section {
+          border: 1px solid #f1f5f9;
+          padding: 8px 12px;
+          border-radius: 8px;
+          margin-bottom: 1rem;
+        }
+
+        .screening-list {
+          margin: 6px 0 0;
+          display: grid;
+          gap: 6px;
+        }
+
+        .screening-row {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 4px 8px;
+          font-size: 12px;
+        }
+
+        .screening-row dt {
+          font-weight: 600;
+          color: #94a3b8;
+        }
+
+        .screening-row dd {
+          margin: 0;
+          min-width: 0;
+        }
+
+        .chip {
+          display: inline-block;
+          font-size: 11px;
+          font-weight: 600;
+          padding: 2px 8px;
+          border-radius: 999px;
+          border: 1px solid transparent;
+          overflow-wrap: anywhere;
+        }
+
+        .chip-good { background: #ecfdf5; color: #047857; border-color: #a7f3d0; }
+        .chip-bad { background: #fef2f2; color: #b91c1c; border-color: #fecaca; }
+        .chip-warn { background: #fffbeb; color: #b45309; border-color: #fde68a; }
+        .chip-info { background: #f0fdfa; color: #0f766e; border-color: #99f6e4; }
+        .chip-muted { background: #f1f5f9; color: #334155; border-color: #e2e8f0; }
+        .chip-empty { color: #cbd5e1; padding: 0; }
 
         .card-footer {
           display: flex;
