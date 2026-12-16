@@ -40,6 +40,8 @@ const FiltersBar = ({
             <option value="Europe">Europe</option>
             <option value="Sri Lanka">Sri Lanka</option>
             <option value="Thailand">Thailand</option>
+            <option value="Goa">Goa</option>
+            <option value="Jaisalmer">Jaisalmer</option>
           </select>
         </div>
 

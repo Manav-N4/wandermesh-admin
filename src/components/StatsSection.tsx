@@ -44,6 +44,8 @@ const StatsSection = ({ total, tripCounts }: StatsProps) => {
         { key: 'BLR', name: 'BLR', color: '#6366f1' },
         { key: 'Sri Lanka', name: 'Sri Lanka', color: '#0ea5e9' },
         { key: 'Thailand', name: 'Thailand', color: '#f43f5e' },
+        { key: 'Goa', name: 'Goa', color: '#14b8a6' },
+        { key: 'Jaisalmer', name: 'Jaisalmer', color: '#d97706' },
       ].map((trip) => (
         <motion.div key={trip.key} variants={item} className="stat-card">
           <div className="stat-accent" style={{ background: trip.color }}></div>

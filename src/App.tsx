@@ -158,6 +158,8 @@ function App() {
       else if (trip.includes('euro')) mappedTrip = 'Europe';
       else if (trip.includes('lanka')) mappedTrip = 'Sri Lanka';
       else if (trip.includes('thailand') || trip.includes('full moon')) mappedTrip = 'Thailand';
+      else if (trip.includes('goa')) mappedTrip = 'Goa';
+      else if (trip.includes('jaisalmer') || trip.includes('dunes')) mappedTrip = 'Jaisalmer';
 
       const matchesTrip = tripFilter === 'All' || mappedTrip === tripFilter;
 
@@ -173,7 +175,7 @@ function App() {
   }, [leads, search, tripFilter, genderFilter, timelineFilter]);
 
   const tripCounts = useMemo(() => {
-    const counts: Record<string, number> = { Vietnam: 0, Bali: 0, Sakleshpur: 0, BLR: 0, Europe: 0, 'Sri Lanka': 0, Thailand: 0 };
+    const counts: Record<string, number> = { Vietnam: 0, Bali: 0, Sakleshpur: 0, BLR: 0, Europe: 0, 'Sri Lanka': 0, Thailand: 0, Goa: 0, Jaisalmer: 0 };
     leads.forEach(l => {
       const t = l.trip?.toLowerCase() || '';
       if (t.includes('vietnam')) counts.Vietnam++;
@@ -183,6 +185,8 @@ function App() {
       else if (t.includes('euro')) counts.Europe++;
       else if (t.includes('lanka')) counts['Sri Lanka']++;
       else if (t.includes('thailand') || t.includes('full moon')) counts.Thailand++;
+      else if (t.includes('goa')) counts.Goa++;
+      else if (t.includes('jaisalmer') || t.includes('dunes')) counts.Jaisalmer++;
     });
     return counts;
   }, [leads]);
